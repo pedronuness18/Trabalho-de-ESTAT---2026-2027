@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chuva de meteoros</title>
+<meta name="claude:search" content="Minijogo de estatística em português: um astronauta foge de uma chuva de meteoros e salta de rocha em rocha até à cúpula do observatório. O jogador resolve 8 desafios sobre funções de probabilidade e distribuição de Poisson, escolhendo uma de 4 opções. Cena noturna ilustrada em tons de petróleo e coral, com tabela de Poisson incluída. Sala de fuga digital, escape room, quiz educativo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Titan+One&display=swap">
+<style>
+:root{color-scheme:light;--deep:#062a31;--sea:#0f4a52;--paper:#f1faf8;--ink:#0a2a30;--soft:#45666b;--line:#b9d6d3;--hot:#ff5f45;--hotink:#b32d17;--good:#0b6b5c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--deep);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;min-height:100vh}
+h1,h2{font-family:"Titan One",Figtree,sans-serif;font-weight:400;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,6vw,52px)}h2{font-size:clamp(24px,3.4vw,32px)}
+p{margin:.6em 0}
+#hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;padding:8px max(16px,calc(50vw - 600px));color:#fff;background:var(--deep)}
+#hud[hidden]{display:none}
+#hud b{font-size:20px;font-variant-numeric:tabular-nums}
+#hud span{display:flex;align-items:center;gap:7px;font-size:15px}
+#hud button{margin-left:auto}
+#bars{display:flex;gap:3px}#bars i{width:16px;height:12px;border-radius:3px;background:#2b5f67}#bars i.on{background:#fff}#bars.low i.on{background:var(--hot)}
+#stage{position:relative;height:clamp(230px,42vh,430px);overflow:hidden;background:#0f4a52}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cover{position:absolute;inset:0;padding:22px max(16px,calc(50vw - 600px));color:#fff;pointer-events:none}
+#cover h1{max-width:12em}
+#cover p{max-width:26em;margin:.5em 0;font-weight:600}
+main{flex:1;background:var(--paper);padding:22px max(16px,calc(50vw - 600px)) 40px}
+@media(max-width:600px){#hud{gap:4px 14px}#hud em{display:none}#bars i{width:12px}#hud button{margin:0;flex:1 1 100%}}
+#hud em{font-style:normal}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px 48px;align-items:start}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.story{color:var(--soft);margin-top:.4em}
+.ask{font-weight:800;font-size:18px}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:10px 0}
+td,th{border:1px solid var(--line);padding:5px 12px;text-align:center;font-weight:400}
+th{font-weight:800;background:#dff0ed}
+label{font-weight:800;display:block;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+button,input,select{font:inherit;min-height:46px;border-radius:12px}
+input,select{border:2px solid var(--sea);background:#fff;color:var(--ink);padding:8px 14px;font-size:18px}
+#ans{flex:1 1 150px;width:100%}
+button{border:2px solid var(--sea);background:transparent;color:var(--ink);font-weight:800;padding:8px 18px;cursor:pointer}
+button.go{background:var(--hot);border-color:var(--hot);color:#2a0600}
+#hud button{color:#fff;border-color:#5f9aa1;min-height:44px}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:disabled{cursor:default;opacity:.55}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h2:focus{outline:none}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.opts s{text-decoration-thickness:2px}
+#msg{min-height:1.5em;font-weight:600}#msg.bad{color:var(--hotink)}#msg.ok{color:var(--good)}
+.hint{background:#d6ece8;border-radius:12px;padding:10px 14px;margin:10px 0}
+.steps{padding-left:1.2em;margin:.6em 0}.steps li{margin:.3em 0}
+dialog{border:0;border-radius:18px;background:var(--paper);color:var(--ink);padding:20px;width:min(560px,calc(100vw - 24px));max-height:88vh;overflow:auto}
+dialog::backdrop{background:#021316cc}
+dialog h2{margin-bottom:8px}dialog h3{margin:18px 0 4px;font-size:18px}
+dialog table{width:100%}dialog header{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.f{margin:4px 0}
+</style>
+</head>
+<body>
+<div id="hud" hidden>
+  <span>Contagem <b id="count">8</b></span>
+  <span>Distância <em>dos meteoros</em> <i id="bars" role="img"></i></span>
+  <span>Tempo <b id="time">0:00</b></span>
+  <button id="openref" type="button">Tabela e fórmulas</button>
+</div>
+<div id="stage"><canvas id="cv" role="img" aria-label="Um astronauta salta de rocha em rocha até à cúpula do observatório, com a chuva de meteoros atrás dele"></canvas><div id="cover"></div></div>
+<main id="panel"></main>
+
+<dialog id="ref" aria-labelledby="reft">
+  <header><h2 id="reft">Tabela e fórmulas</h2><button id="closeref" type="button">Fechar</button></header>
+  <h3>Variável aleatória discreta</h3>
+  <p class="f">Σ f(xᵢ) = 1 &nbsp; e &nbsp; F(x) = P(X ≤ x) = Σ f(xᵢ), com xᵢ ≤ x</p>
+  <p class="f">P(a &lt; X ≤ b) = F(b) − F(a)</p>
+  <p class="f">E(X) = Σ xᵢ f(xᵢ) &nbsp; e &nbsp; V(X) = Σ xᵢ² f(xᵢ) − [E(X)]²</p>
+  <h3>Poisson, X ~ Po(μ)</h3>
+  <p class="f">f(x) = e<sup>−μ</sup> μ<sup>x</sup> / x!, para x = 0, 1, 2, …</p>
+  <p class="f">E(X) = V(X) = μ. O valor de μ cresce na proporção do intervalo. Na tabela da cadeira, μ aparece como λ.</p>
+  <h3>Tabela de Poisson</h3>
+  <label for="mu">Valor de μ</label><select id="mu"></select>
+  <table><thead><tr><th>x</th><th>f(x) = P(X = x)</th><th>F(x) = P(X ≤ x)</th></tr></thead><tbody id="ptab"></tbody></table>
+</dialog>
+
+<script type="application/json" id="dados">
+[
+{"t":"Calibrar o sensor","h":"A chuva de meteoros chegou mais cedo. O sensor da primeira rocha está descalibrado e sem ele não sabes onde pisar.",
+ "e":"O sensor classifica o brilho de cada meteoro num nível X, que pode ser 0, 1, 2 ou 3. A função de probabilidade de X é f(x) = k (x + 1), para x = 0, 1, 2, 3, e zero nos outros casos.",
+ "q":"Qual é o valor de k?","fmt":"Número decimal, por exemplo 0,5","r":0.1,"tol":0.0005,"pct":0,"o":["0,25","0,1","0,4","0,1667"],
+ "w":{"0.25":"Os quatro valores não têm a mesma probabilidade.","0.4":"Esse valor é f(3), não é k.","0.1667":"Confirma as parcelas: somam-se os valores de (x + 1), não os de x."},
+ "p":"A soma de todas as probabilidades de uma função de probabilidade tem um valor fixo.",
+ "s":["f(0) + f(1) + f(2) + f(3) = 1","k + 2k + 3k + 4k = 10k = 1","k = 1/10 = 0,1"],"d":"O sensor acende e mostra a rocha seguinte. Fica ligado o 1.º módulo do escudo da cúpula."},
+{"t":"Contar os fragmentos","h":"Os meteoros partem-se ao entrar na atmosfera. O escudo precisa de saber quanto varia o número de fragmentos.",
+ "e":"O número de fragmentos Y que cada meteoro larga tem esta função de probabilidade:","tab":[["y","0","1","2","3"],["f(y)","0,2","0,4","0,3","0,1"]],
+ "q":"Qual é a variância de Y?","fmt":"Duas casas decimais","r":0.81,"tol":0.0005,"pct":0,"o":["1,3","0,9","2,5","0,81"],
+ "w":{"1.3":"Esse valor é E(Y). Falta a variância.","2.5":"Esse valor é E(Y²). Falta subtrair o quadrado da média.","0.9":"Esse valor é o desvio padrão. Pede-se a variância.","1.2":"Subtraíste E(Y) sem o elevar ao quadrado."},
+ "p":"Calcula primeiro E(Y) e E(Y²). A variância junta os dois.",
+ "s":["E(Y) = 0×0,2 + 1×0,4 + 2×0,3 + 3×0,1 = 1,3","E(Y²) = 0²×0,2 + 1²×0,4 + 2²×0,3 + 3²×0,1 = 2,5","V(Y) = 2,5 − 1,3² = 2,5 − 1,69 = 0,81"],"d":"O escudo ajusta-se ao tamanho dos fragmentos. Fica ligado o 2.º módulo."},
+{"t":"O registo danificado","h":"Um meteoro atingiu o arquivo. Do registo das vagas anteriores só sobrou a função de distribuição.",
+ "e":"Seja X o número de antenas atingidas numa vaga. A função de distribuição F(x) = P(X ≤ x) é:","tab":[["x","x < 0","0 ≤ x < 1","1 ≤ x < 2","2 ≤ x < 3","x ≥ 3"],["F(x)","0","0,15","0,45","0,80","1"]],"v":1,
+ "q":"Qual é a probabilidade de uma vaga atingir 1 ou 2 antenas, P(1 ≤ X ≤ 2)?","fmt":"Duas casas decimais","r":0.65,"tol":0.0005,"pct":1,"o":["0,65","0,35","0,80","0,85"],
+ "w":{"0.35":"F(2) − F(1) deixa de fora o valor X = 1, que também conta.","0.8":"F(2) inclui também o caso X = 0.","0.85":"Isso é P(X ≥ 1), que inclui também X = 3.","0.3":"Isso é só P(X = 1). Falta juntar X = 2.","0.45":"Isso é F(1), que inclui X = 0 e não inclui X = 2."},
+ "p":"F acumula tudo até x. Pensa em que valor tens de retirar a F(2) para ficarem só o 1 e o 2.",
+ "s":["P(1 ≤ X ≤ 2) = P(X ≤ 2) − P(X ≤ 0)","= F(2) − F(0)","= 0,80 − 0,15 = 0,65"],"d":"O arquivo volta a funcionar e desenha o caminho entre as antenas. Fica ligado o 3.º módulo."},
+{"t":"A primeira vaga","h":"Os meteoros caem agora ao acaso sobre a rocha. O salto só é seguro se souberes a probabilidade certa.",
+ "e":"O número de meteoros que caem perto da rocha num minuto segue uma distribuição de Poisson de média 2,5.",
+ "q":"Qual é a probabilidade de caírem exatamente 2 meteoros num minuto?","fmt":"Quatro casas decimais","r":0.2565,"tol":0.0006,"pct":1,"o":["0,5438","0,2138","0,2565","0,4562"],
+ "w":{"0.5438":"Isso é P(X ≤ 2). Pede-se exatamente 2.","0.2138":"Isso é P(X = 3).","0.4562":"Isso é P(X > 2).","0.2052":"Isso é P(X = 1)."},
+ "p":"«Exatamente» pede a função de probabilidade f(x), não a acumulada.",
+ "s":["X ~ Po(2,5)","P(X = 2) = e^(−2,5) × 2,5² / 2!","= 0,082085 × 6,25 / 2 = 0,2565"],"d":"Encontras a pausa entre meteoros e saltas. Fica ligado o 4.º módulo."},
+{"t":"O alarme de 20 minutos","h":"O observatório avisa que falta pouco para o pico. O alarme dispara se caírem demasiados meteoros nos próximos 20 minutos.",
+ "e":"Junto à antena principal caem, em média, 12 meteoros por hora, segundo uma distribuição de Poisson. O alarme dispara se caírem 6 ou mais meteoros em 20 minutos.",
+ "q":"Qual é a probabilidade de o alarme disparar?","fmt":"Quatro casas decimais","r":0.2149,"tol":0.0006,"pct":1,"o":["0,1107","0,2149","0,7851","0,1042"],
+ "w":{"0.1107":"Isso é P(X > 6). O 6 também faz disparar o alarme.","0.7851":"Isso é P(X ≤ 5), a probabilidade de o alarme não disparar.","0.1042":"Isso é P(X = 6). Faltam os valores acima de 6.","0.9797":"Usaste a média de uma hora. O intervalo é de 20 minutos.","0.8893":"Isso é P(X ≤ 6)."},
+ "p":"Começa por adaptar a média ao intervalo de 20 minutos. Depois usa o acontecimento contrário.",
+ "s":["20 minutos são 1/3 de hora, logo μ = 12 / 3 = 4 e X ~ Po(4)","P(X ≥ 6) = 1 − P(X ≤ 5) = 1 − F(5)","= 1 − 0,7851 = 0,2149"],"d":"O alarme fica programado e ganhas tempo. Fica ligado o 5.º módulo."},
+{"t":"O corredor estável","h":"O campo de energia só aguenta o teu peso quando a chuva não é fraca nem forte demais.",
+ "e":"O número de meteoros que atravessam o campo em 5 minutos segue uma distribuição de Poisson de média 6. O campo fica estável se passarem entre 4 e 8 meteoros, incluindo o 4 e o 8.",
+ "q":"Qual é a probabilidade de o campo ficar estável?","fmt":"Quatro casas decimais","r":0.6960,"tol":0.0006,"pct":1,"o":["0,5621","0,8472","0,5928","0,6960"],
+ "w":{"0.5621":"F(8) − F(4) deixa de fora o 4, que também conta.","0.8472":"F(8) inclui também os valores 0, 1, 2 e 3.","0.5928":"Isso é P(4 ≤ X ≤ 7). Falta o 8.","0.4589":"Isso é P(5 ≤ X ≤ 7). Os extremos também contam."},
+ "p":"Usa a função de distribuição duas vezes. Repara que o 4 também conta.",
+ "s":["X ~ Po(6)","P(4 ≤ X ≤ 8) = P(X ≤ 8) − P(X ≤ 3) = F(8) − F(3)","= 0,8472 − 0,1512 = 0,6960"],"d":"O corredor de energia aguenta e atravessas. Fica ligado o 6.º módulo."},
+{"t":"O silêncio do radar","h":"O radar avariou e já não conta meteoros. Só sabe dizer com que frequência passa um minuto inteiro sem nenhum.",
+ "e":"O número de meteoros que o radar deteta num minuto segue uma distribuição de Poisson de média μ. A probabilidade de passar um minuto sem nenhum meteoro é 0,0302.",
+ "q":"Qual é o número médio de meteoros por minuto, μ?","fmt":"Uma casa decimal","r":3.5,"tol":0.01,"pct":0,"o":["3,5","0,97","1,9","3,0"],
+ "w":{"0.97":"Isso é a probabilidade de haver pelo menos um meteoro.","0.9698":"Isso é a probabilidade de haver pelo menos um meteoro.","1.9":"Isso é o desvio padrão, √μ. Pede-se a média.","1.87":"Isso é o desvio padrão, √μ. Pede-se a média.","3":"Para média 3, P(X = 0) = 0,0498.","-3.5":"O sinal: a média não pode ser negativa.","1.52":"Usaste o logaritmo de base 10. É preciso o logaritmo natural, ln."},
+ "p":"Escreve f(0) na fórmula de Poisson. Quase tudo desaparece. Também podes procurar 0,0302 na linha x = 0 da tabela.",
+ "s":["P(X = 0) = e^(−μ) × μ⁰ / 0! = e^(−μ)","e^(−μ) = 0,0302, logo μ = −ln(0,0302)","μ = 3,5"],"d":"O radar volta a prever as vagas. Fica ligado o 7.º módulo e já vês a porta da cúpula."},
+{"t":"Fechar a cúpula","h":"Último salto. O pico da chuva chega no próximo minuto e o escudo precisa de cargas suficientes antes de a cúpula fechar.",
+ "e":"No minuto do pico, o número de impactos na cúpula segue uma distribuição de Poisson de média 7. Cada carga do escudo absorve um impacto. O escudo resiste se o número de impactos não ultrapassar o número de cargas.",
+ "q":"Qual é o menor número de cargas que garante uma probabilidade de resistir de pelo menos 0,99?","fmt":"Número inteiro","r":14,"tol":0,"pct":0,"o":["13","7","14","15"],
+ "w":{"13":"Com 13 cargas, a probabilidade é 0,9872. Ainda não chega a 0,99.","15":"Com 15 cargas o escudo resiste, mas há um número menor que também chega.","7":"Esse é o número médio de impactos. Com 7 cargas, a probabilidade é só 0,5987."},
+ "p":"Procura na coluna F(x), para μ = 7, o primeiro valor que chega a 0,99.",
+ "s":["X ~ Po(7) e procura-se o menor n com P(X ≤ n) ≥ 0,99","F(13) = 0,9872, que é menor do que 0,99","F(14) = 0,9943, que já chega, logo n = 14"],"d":"O 8.º módulo liga-se, a contagem chega a zero e a cúpula fecha."}
+]
+</script>
+<script>
+{
+/* true: 4 opções visíveis em todas as perguntas. false: resposta escrita, e as opções só aparecem com a ajuda. */
+const SEMPRE_OPCOES=true;
+const VIDAS=4, KEY='meteoros-v1';
+const Q=JSON.parse(document.getElementById('dados').textContent), N=Q.length;
+const $=i=>document.getElementById(i);
+const novo=()=>({v:'intro',i:0,d:VIDAS,help:null,out:-1,tried:[],hint:false,err:0,t:0,draft:''});
+let S=novo(), saved=null;
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const save=()=>{try{S.v==='play'||S.v==='right'?localStorage.setItem(KEY,JSON.stringify(S)):localStorage.removeItem(KEY)}catch(e){}};
+const valid=s=>s&&['intro','play','right','win','lose'].includes(s.v)&&s.i>=0&&s.i<N&&s.d>=0&&s.d<=VIDAS&&Array.isArray(s.tried);
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+
+/* Aceita vírgula ou ponto, espaços, frações, percentagens e prefixos como "k =". Devolve null se não for um número. */
+function ler(txt,pct){
+  let s=String(txt).replace(/\s+/g,'').replace(/[−–]/g,'-').replace(/^[^\d.,+-]*[=≈~]/,'').replace(/^[≈~]/,'').replace(/,/g,'.');
+  let p=1; if(pct&&s.endsWith('%')){p=100;s=s.slice(0,-1)}
+  const n='\\d*\\.?\\d+|\\d+\\.', m=s.match(new RegExp('^([+-]?(?:'+n+'))(?:/('+n+'))?$'));
+  if(!m)return null;
+  const x=+m[1]/(m[2]?+m[2]:1)/p; if(!isFinite(x))return null;
+  return {x,dec:m[2]?9:(m[1].split('.')[1]||'').length+(p>1?2:0)};
+}
+const certo=(q,x)=>Math.abs(x-q.r)<=q.tol+1e-9;
+
+/* ---------- Painel ---------- */
+const tabela=q=>!q.tab?'':q.v
+  ?'<table>'+q.tab[0].map((c,k)=>k?`<tr><td>${c.replace('<','&lt;')}</td><td>${q.tab[1][k]}</td></tr>`:`<tr><th>${c}</th><th>${q.tab[1][k]}</th></tr>`).join('')+'</table>'
+  :'<table>'+q.tab.map(r=>'<tr>'+r.map((c,k)=>k?`<td>${c}</td>`:`<th>${c}</th>`).join('')+'</tr>').join('')+'</table>';
+const passos=q=>'<ol class="steps">'+q.s.map(x=>`<li>${x}</li>`).join('')+'</ol>';
+
+function hud(){
+  $('hud').hidden=S.v==='intro';
+  $('count').textContent=N-S.i-(S.v==='right'||S.v==='win'?1:0);
+  $('bars').innerHTML=Array.from({length:VIDAS},(_,k)=>`<i class="${k<S.d?'on':''}"></i>`).join('');
+  $('bars').className=S.d<2?'low':''; $('bars').setAttribute('aria-label',S.d+' de '+VIDAS);
+  $('time').textContent=clock(S.t);
+}
+function draw(focus=true){
+  const q=Q[S.i], P=$('panel'); hud(); save(); $('cover').innerHTML='';
+  if(S.v==='intro'){
+    $('cover').innerHTML='<h1>A contagem decrescente da chuva de meteoros</h1><p>Chega à cúpula do observatório antes do pico.</p>';
+    P.innerHTML=`<div class="cols"><div><h2>A tua missão</h2>
+      <p>A chuva de meteoros começou antes da hora e apanhou-te fora do observatório. Entre ti e a cúpula há 8 rochas, e cada uma tem um desafio de Estatística. Cada resposta certa liga um módulo do escudo. Com os 8 ligados, a contagem chega a zero e a cúpula fecha contigo lá dentro.</p>
+      <div class="row">${saved?'<button class="go" id="cont" type="button">Continuar no desafio '+(saved.i+1)+'</button><button id="start" type="button">Começar de novo</button>':'<button class="go" id="start" type="button">Começar</button>'}</div></div>
+      <div><h2>Como se joga</h2><ul class="steps">
+      <li>Resposta certa: saltas para a rocha seguinte.</li>
+      <li>Resposta errada: ficas no mesmo sítio e os meteoros aproximam-se. À ${VIDAS}.ª resposta errada, apanham-te.</li>
+      <li>${SEMPRE_OPCOES?'Escolhe uma das 4 opções. O botão Ajuda elimina uma opção errada.':'Escreve a resposta. O botão Ajuda mostra 4 opções e elimina uma errada.'} Só o podes usar uma vez em todo o jogo.</li>
+      <li>Depois do primeiro erro num desafio aparece uma pista.</li>
+      ${SEMPRE_OPCOES?'<li>As opções que já erraste ficam riscadas. Os valores de Poisson têm quatro casas decimais.</li>':'<li>Podes escrever 0,25 ou 0.25. Uma resposta mal escrita não conta como erro.</li>'}
+      <li>Precisas de papel e calculadora. A tabela de Poisson e as fórmulas estão no jogo. Conta com cerca de 20 minutos.</li></ul></div></div>`;
+    $('start').onclick=()=>{saved=null;S=novo();S.v='play';cena(true);draw()};
+    if(saved)$('cont').onclick=()=>{S=saved;saved=null;cena(true);draw()};
+  }
+  if(S.v==='play'){
+    const op=SEMPRE_OPCOES||S.help===S.i;
+    P.innerHTML=`<div class="cols"><div><h2 id="tt" tabindex="-1">${S.i+1}. ${q.t}</h2><p class="story">${q.h}</p><p>${q.e}</p>${tabela(q)}<p class="ask">${q.q}</p></div>
+      <div>${op?`<label>Escolhe uma opção</label><div class="opts">${q.o.map((o,k)=>{const off=k===S.out&&S.help===S.i, t=S.tried.includes(ler(o).x);return `<button type="button" data-o="${k}" ${off||t?'disabled':''} ${off?'aria-label="'+o+', eliminada"':''}>${off||t?'<s>'+o+'</s>':o}</button>`}).join('')}</div>`
+      :`<form id="fm" autocomplete="off"><label for="ans">A tua resposta</label><div class="row"><input id="ans" type="text" inputmode="${q.r<0?'text':'decimal'}" enterkeyhint="done" aria-describedby="fmt msg"><button class="go">Responder</button></div><div id="fmt">${q.fmt}</div></form>`}
+      <div class="row" id="hp"><button id="help" type="button" ${S.help!==null?'disabled':''}>${S.help===null?'Ajuda (1 vez no jogo)':'Ajuda já usada'}</button></div>
+      <div id="hint">${S.hint?'<div class="hint"><b>Pista:</b> '+q.p+'</div>':''}</div><p id="msg" role="status"></p></div></div>`;
+    if(op)P.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>responder(q.o[b.dataset.o],true));
+    else{$('ans').value=S.draft;$('ans').oninput=()=>{S.draft=$('ans').value;save()};$('fm').onsubmit=e=>{e.preventDefault();responder($('ans').value)}}
+    $('help').onclick=()=>{
+      $('hp').innerHTML='<span>Só tens uma ajuda em todo o jogo. Usar neste desafio?</span><button class="go" id="hy" type="button">Usar ajuda</button><button id="hn" type="button">Guardar</button>';
+      $('hn').onclick=()=>draw(); $('hy').focus();
+      $('hy').onclick=()=>{const e=q.o.map((o,k)=>k).filter(k=>!certo(q,ler(q.o[k]).x)&&!S.tried.includes(ler(q.o[k]).x));S.help=S.i;S.out=e.length?e[Math.floor(Math.random()*e.length)]:-1;draw();dizer('Uma opção errada foi eliminada.','ok')};
+    };
+  }
+  if(S.v==='right'){
+    P.innerHTML=`<div class="cols"><div><h2 id="tt" tabindex="-1">Certo! Resposta: ${q.fmt==='Quatro casas decimais'?q.r.toFixed(4).replace('.',','):String(q.r).replace('.',',')}</h2><p>${q.d}</p><div class="row"><button class="go" id="next" type="button">Desafio ${S.i+2}</button></div></div><div><b>Porquê</b>${passos(q)}</div></div>`;
+    $('next').onclick=()=>{S.i++;S.v='play';S.tried=[];S.hint=false;S.draft='';draw()};
+  }
+  if(S.v==='win'){
+    P.innerHTML=`<div class="cols"><div><h2 id="tt" tabindex="-1">Contagem a zero. Estás a salvo!</h2><p>${q.d} Lá fora, o pico da chuva ilumina o céu. Cá dentro, os teus cálculos aguentaram o escudo.</p>
+      <table><tr><th>Tempo</th><th>Respostas erradas</th><th>Ajuda</th></tr><tr><td>${clock(S.t)}</td><td>${S.err}</td><td>${S.help===null?'não usada':'usada no desafio '+(S.help+1)}</td></tr></table>
+      <div class="row"><button class="go" id="again" type="button">Jogar outra vez</button></div></div><div><b>O último cálculo</b>${passos(q)}</div></div>`;
+  }
+  if(S.v==='lose'){
+    P.innerHTML=`<div class="cols"><div><h2 id="tt" tabindex="-1">Os meteoros apanharam-te</h2><p>Foram ${VIDAS} respostas erradas e a chuva alcançou-te no desafio ${S.i+1}, «${q.t}». O fato aguentou, mas tens de voltar ao início do percurso.</p>
+      <div class="row"><button class="go" id="again" type="button">Tentar de novo</button></div></div><div class="hint"><b>Para a próxima:</b> ${q.p}</div></div>`;
+  }
+  if($('again'))$('again').onclick=()=>{S=novo();S.v='play';cena(true);draw()};
+  if(focus&&$('tt'))$('tt').focus({preventScroll:true});
+}
+function dizer(t,c){const m=$('msg');if(m){m.textContent=t;m.className=c}}
+function responder(txt,op){
+  const q=Q[S.i], a=ler(txt,q.pct);
+  if(!String(txt).trim())return dizer('Escreve primeiro uma resposta.','bad');
+  if(!a)return dizer('Não percebi esse número. Escreve só o valor, por exemplo 0,25. Não contou como erro.','bad');
+  if(certo(q,a.x)){S.v=S.i===N-1?'win':'right';salto();draw();return ver()}
+  if(q.tol&&a.dec<4&&a.dec>0&&q.tol<.01&&Math.abs(a.x-q.r)<=.5*10**-a.dec+1e-9)return dizer('Estás no caminho certo, mas faltam casas decimais. Não contou como erro.','ok');
+  if(S.tried.includes(a.x))return dizer('Já tentaste esse valor. Não contou outra vez.','bad');
+  S.tried.push(a.x);S.d--;S.err++;S.hint=true;S.draft='';abanar();
+  if(S.d<=0){S.v='lose';draw();return ver()}
+  const k=Object.keys(q.w).find(k=>Math.abs(a.x-k)<=(q.tol?.00051:0));
+  draw(false);dizer('Errado, os meteoros aproximaram-se. '+(k?q.w[k]:'Revê o cálculo e tenta outra vez.'),'bad');
+  if(!op&&$('ans')&&matchMedia('(pointer:fine)').matches)$('ans').focus();ver();
+}
+const ver=()=>{if($('stage').getBoundingClientRect().top<-60)scrollTo({top:0,behavior:calm.matches?'auto':'smooth'})};
+
+/* ---------- Tabela de Poisson ---------- */
+const nf=x=>x.toFixed(4).replace('.',',');
+$('mu').innerHTML=Array.from({length:24},(_,k)=>(k+1)/2).map(m=>`<option value="${m}" ${m===2?'selected':''}>${m.toFixed(1).replace('.',',')}</option>`).join('');
+const ptab=()=>{const m=+$('mu').value;let f=Math.exp(-m),F=0,h='';for(let x=0;x<40;x++){if(x)f*=m/x;F+=f;h+=`<tr><td>${x}</td><td>${nf(f)}</td><td>${nf(F)}</td></tr>`;if(F>.99995)break}$('ptab').innerHTML=h};
+$('mu').onchange=ptab;ptab();
+$('openref').onclick=()=>$('ref').showModal();$('closeref').onclick=()=>$('ref').close();
+$('ref').onclick=e=>{if(e.target===$('ref'))$('ref').close()};
+
+/* ---------- Cena ---------- */
+const cv=$('cv'),g=cv.getContext('2d');
+let W=0,H=0,R=1,U=1,SP=120,bg=null,lua=null,far=null,mt=null;
+const A={x:0,from:0,to:0,j:1,gap:1,shake:0,land:0,close:0,fall:0,flash:0};
+const HY=[0,-10,8,-14,4,-8,10,-6,0];
+const DIST=[0,.24,.5,.76,1.02];
+let rs=7;const rnd=()=>(rs=(rs*16807)%2147483647)/2147483647;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w*R);c.height=Math.ceil(h*R);const x=c.getContext('2d');x.scale(R,R);return[c,x]};
+function preparar(){
+  W=cv.clientWidth;H=cv.clientHeight;R=Math.min(2,devicePixelRatio||1);cv.width=W*R;cv.height=H*R;
+  U=Math.max(.8,Math.min(1.35,H/300));SP=Math.max(112,Math.min(200,W*.2));rs=7;
+  let c,x,s;[c,x]=mk(W,H);
+  s=x.createLinearGradient(0,0,0,H);s.addColorStop(0,'#052931');s.addColorStop(.5,'#11636a');s.addColorStop(.82,'#e98a72');s.addColorStop(1,'#ffc3a0');x.fillStyle=s;x.fillRect(0,0,W,H);
+  for(let k=0;k<W/9;k++){x.globalAlpha=.25+rnd()*.7;x.fillStyle='#e9fffb';x.beginPath();x.arc(rnd()*W,rnd()*H*.55,.5+rnd()*1.2,0,7);x.fill()}
+  x.globalAlpha=1;bg=c;const lr=24*U,lx=lr+1,ly=lr+1;[c,x]=mk(lr*2+2,lr*2+2);x.fillStyle='#dff5ee';x.beginPath();x.arc(lx,ly,lr,0,7);x.fill();
+  x.save();x.clip();x.fillStyle='#a9d3cd';x.beginPath();x.arc(lx-lr*.45,ly+lr*.25,lr,0,7);x.fill();x.fillStyle='#dff5ee';x.beginPath();x.arc(lx+lr*.18,ly-lr*.12,lr*.88,0,7);x.fill();x.fillStyle='#bfe0d9';for(const[a,b,r]of[[.2,-.3,.2],[-.2,.25,.13],[.45,.3,.15]]){x.beginPath();x.arc(lx+a*lr,ly+b*lr,r*lr,0,7);x.fill()}x.restore();
+  lua=c;
+  const FW=W+SP*3;[c,x]=mk(FW,H);
+  const serra=(y,amp,cor,luz,n)=>{const p=[];for(let k=0;k<=n;k++)p.push([k*FW/n,y-(k%2?amp*(.55+rnd()*.45):amp*rnd()*.25)]);
+    x.fillStyle=cor;x.beginPath();x.moveTo(0,H);p.forEach(([a,b],k)=>{if(!k)return x.lineTo(a,b);const q=p[k-1];x.bezierCurveTo(q[0]+(a-q[0])*.45,q[1],a-(a-q[0])*.3,b,a,b)});x.lineTo(FW,H);x.fill();
+    x.fillStyle=luz;for(let k=1;k<n;k+=2){const[a,b]=p[k],[e,f]=p[k+1];x.beginPath();x.moveTo(a,b);x.bezierCurveTo(a+(e-a)*.45,b,e-(e-a)*.3,f,e,f);x.quadraticCurveTo(a+(e-a)*.35,f,a,b);x.fill()}};
+  serra(H*.8,H*.3,'#2b7d80','#3b9391',9);serra(H*.93,H*.27,'#155860','#1d6a70',13);far=c;
+  [c,x]=mk(200,40);s=x.createLinearGradient(0,0,176,0);s.addColorStop(0,'#ff5f4500');s.addColorStop(.6,'#ff7a5a99');s.addColorStop(1,'#fff1df');x.fillStyle=s;x.beginPath();x.moveTo(0,20);x.quadraticCurveTo(120,12,180,7);x.arc(180,20,13,-1.57,1.57);x.quadraticCurveTo(120,28,0,20);x.fill();
+  x.fillStyle='#5b2a2c';x.beginPath();x.moveTo(173,14);x.lineTo(181,10);x.lineTo(190,15);x.lineTo(191,24);x.lineTo(182,30);x.lineTo(173,26);x.fill();x.fillStyle='#8d4540';x.beginPath();x.moveTo(181,10);x.lineTo(190,15);x.lineTo(191,24);x.lineTo(184,19);x.fill();mt=c;
+}
+const chao=()=>H*.76, px=i=>i*SP, py=i=>chao()+HY[i]*U;
+const met=Array.from({length:46},(_,k)=>({p:rnd(),s:.35+rnd()*.35,x:rnd(),z:k<16?0:1,k:.55+rnd()*.6}));
+function estrela(x,y,e,a){g.save();g.translate(x,y);g.rotate(1.13);g.globalAlpha=a;g.drawImage(mt,-182*e,-20*e,200*e,40*e);g.restore()}
+function rocha(i,cam){
+  const x=px(i)-cam,y=py(i),w=SP*.31;if(x<-SP||x>W+SP)return;
+  if(i===0||i===N){const l=i?x-w:-20,r=i?W+20:x+w;if(l>r)return;g.fillStyle='#0a3038';g.beginPath();g.moveTo(l,H);g.lineTo(l+(i?8:0),y+4);g.quadraticCurveTo(l+(i?12:0),y,l+18,y);g.lineTo(r-16,y);g.quadraticCurveTo(r,y,r-3,y+12);g.lineTo(r-14,H);g.fill();g.fillStyle='#ffb79a';g.fillRect(l+(i?14:0),y,r-l-(i?14:16),3.5*U);return}
+  const b=y+34*U;g.fillStyle='#0a3038';g.beginPath();g.moveTo(x-w,y+4);g.quadraticCurveTo(x-w,y,x-w+6,y);g.lineTo(x+w-6,y);g.quadraticCurveTo(x+w,y,x+w,y+5);g.quadraticCurveTo(x+w*.7,b,x+w*.15,b+16*U);g.quadraticCurveTo(x-w*.5,b+4,x-w,y+4);g.fill();
+  g.fillStyle='#124650';g.beginPath();g.moveTo(x+w*.2,y+3);g.lineTo(x+w-4,y+3);g.quadraticCurveTo(x+w*.7,b-4,x+w*.2,b+10*U);g.quadraticCurveTo(x+w*.38,y+20*U,x+w*.2,y+3);g.fill();
+  g.fillStyle='#ffb79a';g.fillRect(x-w+4,y,w*2-8,3.5*U);
+  const on=i<=A.to;g.fillStyle=on?'#fff':'#cfe6e2';g.font=`${17*U}px "Titan One",sans-serif`;g.textAlign='center';g.fillText(N-i,x,y+22*U);
+}
+function cupula(cam){
+  const x=px(N)-cam+SP*.36+62*U,y=py(N),r=62*U;if(x-r*1.6>W)return;
+  const n=A.to;for(let k=0;k<N;k++){const a=Math.PI*(1+k/N)+.03,b=Math.PI*(1+(k+1)/N)-.03;g.strokeStyle=k<n?'#7ff5dd':'#ffffff33';g.lineWidth=(k<n?6:3)*U;g.beginPath();g.arc(x,y-30*U,r*1.32,a,b);g.stroke()}
+  g.fillStyle='#d9ece8';g.fillRect(x-r,y-34*U,r*2,34*U);g.fillStyle='#a5c8c4';g.fillRect(x+r*.3,y-34*U,r*.7,34*U);
+  g.fillStyle='#f3fffc';g.beginPath();g.arc(x,y-34*U,r,Math.PI,0);g.fill();
+  g.save();g.beginPath();g.arc(x,y-34*U,r,Math.PI,0);g.clip();g.fillStyle='#b9d9d4';g.beginPath();g.arc(x+r*.75,y-20*U,r*1.05,0,7);g.fill();
+  const o=(1-A.close)*r*.34;if(o>1){g.fillStyle='#07333b';g.fillRect(x-r*.3-o/2,y-r*2,o,r*1.75);g.save();g.translate(x-r*.22,y-34*U-r*.35);g.rotate(-.42);g.fillStyle='#ff5f45';g.fillRect(-5*U,-r*.62,10*U,r*.7);g.restore()}
+  g.restore();g.strokeStyle='#7fb0ab';g.lineWidth=2.5*U;g.beginPath();g.moveTo(x-r,y-34*U);g.lineTo(x+r,y-34*U);g.stroke();
+  g.fillStyle='#07333b';g.beginPath();g.arc(x-r*.55,y-18*U,9*U,Math.PI,0);g.lineTo(x-r*.55+9*U,y);g.lineTo(x-r*.55-9*U,y);g.fill();
+}
+function heroi(x,y,t){
+  const ar=A.j<1,b=calm.matches?0:Math.sin(t*3)*1.2,sq=A.land>0?A.land*.18:0;
+  g.save();g.translate(x,y);g.scale(U*1.05*(1+sq),U*1.05*(1-sq));if(A.fall)g.rotate(-1.35*A.fall);if(ar)g.rotate(.12);
+  const e=(c,x,y,w,h,r)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+  g.fillStyle='#ff5f45';const o=calm.matches?0:Math.sin(t*7)*3;g.beginPath();g.moveTo(-6,-32+b);g.quadraticCurveTo(-20,-38+b+o,-33,-30+b-o);g.lineTo(-29,-23+b-o);g.quadraticCurveTo(-18,-29+b+o,-5,-25+b);g.fill();
+  e('#8fbab6',-17,-32+b,11,20,4);
+  if(ar){e('#dcefec',-11,-14,9,13,4);e('#fff',3,-16,13,8,4);e('#0a3038',-13,-5,11,5,2);e('#0a3038',12,-17,6,10,2)}else{e('#dcefec',-9,-13,8,12,3);e('#fff',2,-13,8,12,3);e('#0a3038',-10,-4,11,5,2);e('#0a3038',2,-4,11,5,2)}
+  e('#fff',-11,-33+b,23,23,8);e('#cfe4e1',-11,-33+b,8,23,6);e('#ff5f45',1,-23+b,7,5,1.5);
+  g.save();g.translate(7,-28+b);g.rotate(ar?-1.5:.35);e('#fff',-3,0,7,16,3.5);e('#0a3038',-3,12,7,5,2.5);g.restore();
+  g.fillStyle='#fff';g.beginPath();g.arc(2,-46+b,17,0,7);g.fill();g.fillStyle='#cfe4e1';g.beginPath();g.arc(2,-46+b,17,1.9,4.3);g.quadraticCurveTo(-8,-46+b,-3.5,-30+b);g.fill();
+  e('#0b3f48',-4,-55+b,21,17,8);g.fillStyle='#7ff5dd';g.beginPath();g.ellipse(4,-46+b,1.9,A.fall?.8:3,0,0,7);g.ellipse(12,-46+b,1.9,A.fall?.8:3,0,0,7);g.fill();e('#ffffff55',-1,-53+b,7,2.5,1.2);
+  g.strokeStyle='#cfe4e1';g.lineWidth=2;g.beginPath();g.moveTo(-3,-62+b);g.lineTo(-6,-70+b);g.stroke();g.fillStyle='#ff5f45';g.beginPath();g.arc(-6,-71+b,3,0,7);g.fill();
+  g.restore();
+}
+let last=0,tq=0;
+function quadro(ms){
+  const t=ms/1000,dt=Math.min(.05,t-last||0);last=t;const c=calm.matches;
+  if(S.v==='play'&&!document.hidden){S.t+=dt;tq+=dt;if(tq>1){tq=0;$('time').textContent=clock(S.t);save()}}
+  if(!W)return requestAnimationFrame(quadro);
+  if(A.j<1){A.j=c?1:Math.min(1,A.j+dt/.85);if(A.j===1)A.land=1}
+  A.land=Math.max(0,A.land-dt*4);A.shake=Math.max(0,A.shake-dt*1.6);A.flash=Math.max(0,A.flash-dt*1.4);
+  const k=c?1:1-Math.exp(-dt*2.6);A.gap+=(DIST[S.v==='intro'?VIDAS:S.d]-A.gap)*k;
+  A.close+=((S.v==='win'&&A.j===1?1:0)-A.close)*k;A.fall+=((S.v==='lose'?1:0)-A.fall)*k;
+  const e=A.j,u=e*e*(3-2*e),hx=px(A.from)+(px(A.to)-px(A.from))*u,hy=py(A.from)+(py(A.to)-py(A.from))*u-Math.sin(Math.PI*e)*H*.24*(A.from!==A.to);
+  const an=W<620?.52:.42,cam=hx-W*an+(W<620?A.close*56*U:0);
+  g.setTransform(R,0,0,R,0,0);g.drawImage(bg,0,0,W,H);if(S.v!=='intro')g.drawImage(lua,W*.8-24*U,H*.24-24*U,48*U,48*U);
+  const tt=c?.37:t;
+  for(const m of met)if(!m.z){const p=(m.p+tt*m.s*.45)%1;estrela(m.x*W*1.1-W*.15+p*H*.3,p*H*.72-20,m.k*.42*U,(S.v==='intro'?.28:.75)*Math.min(1,(1-p)*5))}
+  if(A.shake&&!c)g.translate(Math.sin(t*70)*7*A.shake,Math.cos(t*57)*5*A.shake);
+  g.drawImage(far,-20-Math.max(0,cam+W*an)/(px(N)||1)*SP*2,0,W+SP*3,H);
+  for(let i=0;i<=N;i++)rocha(i,cam);
+  cupula(cam);
+  if(!(S.v==='win'&&A.close>.6))heroi(hx-cam,hy,tt);
+  const fx=W*an*(1-A.gap)-12*U;
+  if(fx>-60){const s=g.createLinearGradient(fx-W*.4,0,fx+36*U,0);s.addColorStop(0,'#ff5f45cc');s.addColorStop(.75,'#ff7a5a66');s.addColorStop(1,'#ff7a5a00');g.fillStyle=s;g.fillRect(-10,-10,fx+36*U+10,H+20)}
+  for(const m of met)if(m.z){const p=(m.p+tt*m.s)%1,gx=fx-6*U-m.x*Math.max(W*.34,fx),y=p*(chao()+40)-20;if(gx<-90)continue;
+    estrela(gx-(1-p)*H*.42,y,m.k*U,1);if(p>.93){const r=(p-.93)/.07;g.globalAlpha=1-r;g.fillStyle='#fff1df';g.beginPath();g.ellipse(gx,chao()+18,(8+30*r)*U,(4+10*r)*U,0,0,7);g.fill();g.globalAlpha=1}}
+  if(A.flash){g.setTransform(R,0,0,R,0,0);g.globalAlpha=A.flash*.55;g.fillStyle='#ffd9c7';g.fillRect(0,0,W,H);g.globalAlpha=1}
+  requestAnimationFrame(quadro);
+}
+function cena(){const n=S.i+(S.v==='right'||S.v==='win'?1:0);A.from=A.to=n;A.j=1;A.gap=DIST[S.d];A.shake=A.flash=A.fall=A.close=0}
+function salto(){A.from=A.to;A.to=S.i+1;A.j=0}
+function abanar(){A.shake=1;A.flash=calm.matches?0:1}
+const ro=new ResizeObserver(()=>{if(cv.clientWidth)preparar()});ro.observe($('stage'));
+
+function start(d){
+  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(valid(s))saved=s}catch(e){}
+  if(valid(d&&d.S)){S=d.S;if(S.v!=='intro')saved=null}
+  preparar();cena();draw(false);requestAnimationFrame(quadro);
+}
+const hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(()=>({S}));
+if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
+}
+</script>
+</body>
+</html>
